@@ -1,21 +1,83 @@
 # Báo cáo chi tiết: Hệ thống Cảnh báo sớm Học sinh có nguy cơ rớt môn
 
-## Phần 1: Bài toán, Mục tiêu và Thuật toán
+## Phần 1: Thuật toán sử dụng là gì?
 
-### 1.1. Bối cảnh và vấn đề cần giải quyết
-Bộ dữ liệu **UCI Student Performance** chứa thông tin của học sinh trung học (gia đình, thói quen tự học, số buổi vắng, số môn từng trượt và điểm các kỳ `G1`, `G2`, `G3` trên thang `0–20`).
+### 1.1. Tên gọi và bản chất bài toán
+- **Bài toán:** **Hồi quy (Regression)** — dự đoán giá trị số liên tục là điểm thi cuối kỳ `G3` (thang điểm `0–20`).
+- **Thuật toán:** **Hồi quy tuyến tính (Multiple Linear Regression / Ordinary Least Squares — OLS)**.
 
-- Nếu giữ cả `G1` và `G2` để dự đoán `G3`, mô hình rất chính xác nhưng **ít giá trị thực tế**, vì khi đã có `G2` (điểm giữa kỳ 2) thì năm học gần kết thúc.
-- Vì vậy, dự án này **bỏ cột `G2`** và xây dựng bài toán **Cảnh báo sớm sau Kỳ 1**: ngay khi có điểm `G1` cùng hồ sơ học sinh, hệ thống dự đoán điểm cuối kỳ `G3`, khoanh vùng những em có nguy cơ rớt (`G3 < 10.0`), chỉ ra nguyên nhân và đề xuất biện pháp hỗ trợ.
+### 1.2. Nguyên lý toán học của Linear Regression
+Thuật toán giả định rằng biến mục tiêu $y$ (điểm cuối kỳ `G3`) có thể được xấp xỉ bằng tổ hợp tuyến tính của các đặc trưng đầu vào $x_1, x_2, \dots, x_k$:
 
-### 1.2. Lý do chọn thuật toán Hồi quy tuyến tính (`LinearRegression`)
-- **Đề tài:** **Hồi quy (Regression)** vì biến mục tiêu `G3` là điểm số liên tục từ `0` đến `20`.
-- **Thuật toán:** **`LinearRegression`** (Ordinary Least Squares) là thuật toán đơn giản, nhanh, không cần tinh chỉnh siêu tham số phức tạp, dễ giải thích tác động của từng đặc trưng lên điểm số:
-  $$\hat{y} = w_0 + w_1 x_1 + w_2 x_2 + \dots + w_n x_n$$
+$$\hat{y} = w_0 + w_1 x_1 + w_2 x_2 + \dots + w_k x_k$$
+
+Trong đó:
+- $\hat{y}$: điểm cuối kỳ `G3` được mô hình dự đoán.
+- $w_0$ (`intercept_`): hệ số chặn (giá trị nền khi các đặc trưng đã chuẩn hóa bằng `0`).
+- $w_1, \dots, w_k$ (`coef_`): trọng số của từng đặc trưng — **dấu `+`** nghĩa là yếu tố đó làm tăng điểm dự đoán, **dấu `-`** làm giảm điểm dự đoán.
+
+Trong quá trình huấn luyện (`fit`), thuật toán tìm bộ trọng số $(w_0, w_1, \dots, w_k)$ sao cho **tổng bình phương sai số (MSE — Mean Squared Error)** trên tập huấn luyện là nhỏ nhất:
+
+$$\min_{w} \frac{1}{N} \sum_{i=1}^{N} (y_i - \hat{y}_i)^2$$
+
+### 1.3. Vì sao chọn Linear Regression?
+- **Đơn giản, minh bạch:** Có thể đọc trực tiếp trọng số $w_i$ để biết yếu tố nào kéo tăng hay kéo giảm điểm của học sinh.
+- **Không cần tinh chỉnh phức tạp:** Không có nhiều siêu tham số (hyperparameters), huấn luyện gần như tức thì trên tập dữ liệu vừa và nhỏ.
+- **Phù hợp với dữ liệu giáo dục:** Điểm các kỳ trước (`G1`) và số lần trượt (`failures`) có quan hệ tuyến tính khá rõ với điểm cuối kỳ (`G3`).
 
 ---
 
-## Phần 2: Giải thích chi tiết từng dòng code trong `main.py`
+## Phần 2: Thuật toán được áp dụng như thế nào trên tập dữ liệu?
+
+### Bước 1: Chuẩn bị bài toán từ bộ dữ liệu gốc (`student-por.csv`)
+Bộ dữ liệu gốc có **649 học sinh** và **33 cột**:
+- **Loại bỏ cột `G2` (điểm giữa kỳ 2):** Nếu dùng `G2` thì sát cuối năm mới dự đoán được, không còn giá trị cảnh báo sớm. Do đó mô hình chỉ giữ dữ liệu có được **ngay sau Kỳ 1**.
+- **Tách biến mục tiêu $y = \text{G3}$** (thang `0–20`).
+- **Giữ lại 31 cột đầu vào thô (`X`):**
+  - **17 cột phân loại (chữ):** `school`, `sex`, `address`, `famsize`, `Pstatus`, `Mjob`, `Fjob`, `reason`, `guardian`, `schoolsup`, `famsup`, `paid`, `activities`, `nursery`, `higher`, `internet`, `romantic`.
+  - **14 cột số:** `age`, `Medu`, `Fedu`, `traveltime`, `studytime`, `failures`, `famrel`, `freetime`, `goout`, `Dalc`, `Walc`, `health`, `absences`, `G1`.
+
+### Bước 2: Chia dữ liệu Train / Test (`80% / 20%`)
+- **Tập huấn luyện (Train):** `519` học sinh — dùng để mô hình học các trọng số $w_0, w_1, \dots, w_{40}$ và các tham số tiền xử lý.
+- **Tập kiểm tra (Test):** `130` học sinh — đóng vai trò một lớp học mới chưa biết điểm `G3`, dùng để đánh giá độ chính xác và khả năng cảnh báo sớm.
+
+### Bước 3: Biến đổi dữ liệu thành 40 đặc trưng số (`ColumnTransformer`)
+Vì `LinearRegression` chỉ tính toán được trên số thực nên toàn bộ `31` cột đầu vào đi qua bước tiền xử lý:
+1. **17 cột chữ → `OneHotEncoder(drop="first")` → `26` cột nhị phân (`0` hoặc `1`):**
+   - Ví dụ cột `higher` (`"yes"` / `"no"`) trở thành `1` cột `cat__higher_yes`; cột `Fjob` (5 nghề) trở thành `4` cột nhị phân (bỏ 1 nhóm làm chuẩn để tránh trùng lặp tuyến tính).
+2. **14 cột số → `StandardScaler()` → `14` cột chuẩn hóa:**
+   - Đưa mọi biến số (`G1` từ `0–20`, `absences` từ `0–93`, `failures` từ `0–3`...) về cùng thang đo $z = \frac{x - \mu}{\sigma}$ để dễ so sánh độ lớn trọng số giữa các cột.
+3. **Tổng cộng:** `26 + 14 = 40` đặc trưng số được đưa vào `LinearRegression`.
+
+### Bước 4: Phương trình thực tế mô hình học được trên dữ liệu
+Sau khi gọi `pipeline.fit(X_train, y_train)` trên `519` học sinh, mô hình thu được:
+- **Hệ số chặn:** $w_0 = 12.5819$
+- **Một số trọng số nổi bật trong 40 đặc trưng:**
+
+| Đặc trưng sau tiền xử lý | Trọng số ($w_i$) | Ý nghĩa trên dữ liệu |
+|---|---:|---|
+| `num__G1` | `+2.4069` | Điểm Kỳ 1 càng cao, điểm cuối kỳ dự đoán càng cao (tác động mạnh nhất) |
+| `cat__Fjob_services` | `-0.8737` | Nhóm nghề nghiệp phụ huynh (so với nhóm nền `at_home`) |
+| `cat__Fjob_health` | `-0.6982` | Nhóm nghề nghiệp phụ huynh |
+| `cat__reason_other` | `-0.6851` | Lý do chọn trường thuộc nhóm `"other"` |
+| `cat__Mjob_health` | `+0.5908` | Mẹ làm ngành y tế có tương quan dương |
+| `num__failures` | `-0.3466` | Từng trượt môn trước đó làm giảm điểm cuối kỳ dự đoán |
+| `cat__school_MS` | `-0.3347` | Học sinh trường `MS` có mức dự đoán thấp hơn nhẹ so với trường `GP` |
+
+### Bước 5: Từ điểm dự đoán sang Hệ thống Cảnh báo sớm
+1. Với mỗi học sinh trong `130` mẫu kiểm tra, mô hình tính ra điểm `G3_DuDoan`.
+2. Áp dụng ngưỡng phân loại hành động:
+   - **`G3_DuDoan < 10.0`** → **Nguy cơ cao** (dự kiến rớt môn).
+   - **`10.0 <= G3_DuDoan < 11.0`** → **Cần theo dõi** (sát ngưỡng đậu `10.0`, dễ tụt nếu nghỉ học hoặc lơ là).
+   - **`G3_DuDoan >= 11.0`** → **An toàn**.
+3. **Ví dụ minh họa trên 1 học sinh thật (`HS_557` trong tập Test):**
+   - Thông tin đầu vào: `G1 = 7`, `failures = 3`, `absences = 2`, `studytime = 2`, `higher = "yes"`, ...
+   - Mô hình đưa vector `40` chiều vào phương trình hồi quy → tính được `G3_DuDoan = 5.59`.
+   - Do `5.59 < 10.0`, hệ thống xếp vào **`Nguy cơ cao`** và tự động sinh đề xuất: *"Phụ đạo kiến thức nền kỳ 1; Theo sát bài tập & kiểm tra định kỳ"*.
+
+---
+
+## Phần 3: Giải thích chi tiết từng dòng code trong `main.py`
 
 ### Khối 1: Docstring và khai báo thư viện (Dòng 1–16)
 - **Dòng 1–5:** Chuỗi mô tả tổng quan mục đích của tệp (`Hệ thống Cảnh báo sớm...`, thuật toán `Linear Regression`, dữ liệu `student-por.csv`).
@@ -46,8 +108,8 @@ Bộ dữ liệu **UCI Student Performance** chứa thông tin của học sinh 
 
 ### Khối 4: Hàm `build_pipeline` (Dòng 35–52)
 - **Dòng 35–36:** Khai báo hàm dựng quy trình xử lý + mô hình dựa trên cấu trúc cột của `X`.
-- **Dòng 37:** `categorical_cols = ...` — lọc tự động các cột dạng chuỗi/phân loại (`school`, `sex`, `Mjob`, `higher`, v.v.).
-- **Dòng 38:** `numeric_cols = ...` — lọc tự động các cột dạng số (`age`, `studytime`, `failures`, `absences`, `G1`, v.v.).
+- **Dòng 37:** `categorical_cols = ...` — lọc tự động các cột dạng chuỗi/phân loại (`17` cột).
+- **Dòng 38:** `numeric_cols = ...` — lọc tự động các cột dạng số (`14` cột).
 - **Dòng 40–45:** Khởi tạo `ColumnTransformer`:
   - **Dòng 42:** Biến đổi `"cat"` dùng `OneHotEncoder(drop="first", handle_unknown="ignore")`. `drop="first"` bỏ 1 cột giả để tránh đa cộng tuyến hoàn hảo trong hồi quy tuyến tính; `handle_unknown="ignore"` giúp không bị lỗi nếu dữ liệu mới xuất hiện giá trị lạ.
   - **Dòng 43:** Biến đổi `"num"` dùng `StandardScaler()` để đưa các biến số về cùng thang đo.
@@ -108,7 +170,7 @@ Bộ dữ liệu **UCI Student Performance** chứa thông tin của học sinh 
 
 ---
 
-## Phần 3: Kết quả thực nghiệm thu được
+## Phần 4: Kết quả thực nghiệm thu được
 Chạy `python main.py` trên tập dữ liệu `student-por.csv` (`519` Train / `130` Test):
 
 - **MAE:** `1.2463` điểm (trên thang `0–20`)
