@@ -52,6 +52,34 @@ Vì `LinearRegression` chỉ tính toán được trên số thực nên toàn b
    - Đưa mọi biến số (`G1` từ `0–20`, `absences` từ `0–93`, `failures` từ `0–3`...) về cùng thang đo $z = \frac{x - \mu}{\sigma}$ để dễ so sánh độ lớn trọng số giữa các cột.
 3. **Tổng cộng:** `26 + 14 = 40` đặc trưng số được đưa vào `LinearRegression`.
 
+#### Bảng đối chiếu dữ liệu TRƯỚC và SAU xử lý
+
+**1. So sánh kích thước & cấu trúc toàn tập dữ liệu:**
+
+| Giai đoạn | Số dòng | Số cột | Kiểu dữ liệu & trạng thái |
+|---|---:|---:|---|
+| **Trước xử lý** (`student-por.csv` gốc) | `649` | `33` | Hỗn hợp chữ (`"GP"`, `"teacher"`, `"yes"`) + số (`age`, `G1`, `G2`, `G3`), chứa cả `G2` |
+| **Sau `load_data`** (bỏ `G2`, tách `G3`) | `649` | `31` (`X`) + `1` (`y`) | `17` cột chữ + `14` cột số làm đầu vào `X`; `G3` tách riêng thành nhãn `y` |
+| **Sau `ColumnTransformer`** (`X_train`) | `519` | `40` | **100% số thực**: `26` cột `OneHotEncoder` (`0.0`/`1.0`) + `14` cột `StandardScaler` |
+
+**2. Dữ liệu thực tế TRƯỚC khi xử lý (3 học sinh đầu tiên `0, 1, 2` trong `student-por.csv`, trích các cột tiêu biểu):**
+
+| Index | `school` | `sex` | `age` | `Mjob` | `Fjob` | `studytime` | `failures` | `higher` | `absences` | `G1` | `G2` *(bị bỏ)* | `G3` *(nhãn `y`)* |
+|---:|:---:|:---:|---:|:---:|:---:|---:|---:|:---:|---:|---:|---:|---:|
+| `0` | `"GP"` | `"F"` | `18` | `"at_home"` | `"teacher"` | `2` | `0` | `"yes"` | `4` | `0` | `11` | `11` |
+| `1` | `"GP"` | `"F"` | `17` | `"at_home"` | `"other"` | `2` | `0` | `"yes"` | `2` | `9` | `11` | `11` |
+| `2` | `"GP"` | `"F"` | `15` | `"at_home"` | `"other"` | `2` | `0` | `"yes"` | `6` | `12` | `13` | `12` |
+
+**3. Dữ liệu thực tế SAU khi xử lý (cùng 3 học sinh `0, 1, 2` sau `load_data` + `ColumnTransformer`, trích các cột tương ứng trong `40` đặc trưng):**
+
+| Index | `cat__school_MS` | `cat__sex_M` | `cat__Mjob_health` | `cat__Fjob_teacher` | `cat__higher_yes` | `num__age` | `num__studytime` | `num__failures` | `num__absences` | `num__G1` |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0` | `0.0` | `0.0` | `0.0` | `1.0` | `1.0` | `0.9879` | `0.1211` | `-0.3821` | `0.0659` | `-4.2078` |
+| `1` | `0.0` | `0.0` | `0.0` | `0.0` | `1.0` | `0.1792` | `0.1211` | `-0.3821` | `-0.3618` | `-0.8411` |
+| `2` | `0.0` | `0.0` | `0.0` | `0.0` | `1.0` | `-1.4383` | `0.1211` | `-0.3821` | `0.4937` | `0.2811` |
+
+> *Giải thích nhanh:* Ở dòng `0`, `school = "GP"` nên `cat__school_MS = 0.0`; `Fjob = "teacher"` nên `cat__Fjob_teacher = 1.0`; `higher = "yes"` nên `cat__higher_yes = 1.0`; `G1 = 0` thấp hơn rất nhiều so với trung bình lớp nên sau `StandardScaler` có giá trị âm sâu `-4.2078`. Toàn bộ `40` cột sau xử lý gồm `26` cột `cat__*` và `14` cột `num__*`.
+
 ### Bước 4: Phương trình thực tế mô hình học được trên dữ liệu
 Sau khi gọi `pipeline.fit(X_train, y_train)` trên `519` học sinh, mô hình thu được:
 - **Hệ số chặn:** $w_0 = 12.5819$

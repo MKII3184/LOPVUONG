@@ -17,6 +17,23 @@
 
 > Xem phần giải thích toán học, cách áp dụng chi tiết và phân tích từng dòng code (`Dòng 1–206`) tại [BAO_CAO_CHI_TIET.md](./BAO_CAO_CHI_TIET.md).
 
+### Bảng dữ liệu TRƯỚC và SAU khi xử lý (trích 3 mẫu đầu tiên `0, 1, 2`)
+- **Tổng quan kích thước:** `student-por.csv` gốc (`649 × 33`) → tách `G3`, bỏ `G2` (`649 × 31`) → sau `ColumnTransformer` trên `X_train` (`519 × 40` toàn bộ là số thực: `26` cột `OneHotEncoder` + `14` cột `StandardScaler`).
+
+**Trước xử lý (dữ liệu thô từ CSV):**
+| Index | `school` | `sex` | `age` | `Fjob` | `failures` | `higher` | `absences` | `G1` | `G2` *(bỏ)* | `G3` *(nhãn)* |
+|---:|:---:|:---:|---:|:---:|---:|:---:|---:|---:|---:|---:|
+| `0` | `"GP"` | `"F"` | `18` | `"teacher"` | `0` | `"yes"` | `4` | `0` | `11` | `11` |
+| `1` | `"GP"` | `"F"` | `17` | `"other"` | `0` | `"yes"` | `2` | `9` | `11` | `11` |
+| `2` | `"GP"` | `"F"` | `15` | `"other"` | `0` | `"yes"` | `6` | `12` | `13` | `12` |
+
+**Sau xử lý (đã mã hóa nhị phân & chuẩn hóa `StandardScaler` để đưa vào `LinearRegression`):**
+| Index | `cat__school_MS` | `cat__sex_M` | `cat__Fjob_teacher` | `cat__higher_yes` | `num__age` | `num__failures` | `num__absences` | `num__G1` |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0` | `0.0` | `0.0` | `1.0` | `1.0` | `0.9879` | `-0.3821` | `0.0659` | `-4.2078` |
+| `1` | `0.0` | `0.0` | `0.0` | `1.0` | `0.1792` | `-0.3821` | `-0.3618` | `-0.8411` |
+| `2` | `0.0` | `0.0` | `0.0` | `1.0` | `-1.4383` | `-0.3821` | `0.4937` | `0.2811` |
+
 ## 2. Cấu trúc thư mục
 ```text
 student-performance-ml/
