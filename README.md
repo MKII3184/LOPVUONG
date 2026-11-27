@@ -1,7 +1,8 @@
 # Hệ thống Cảnh báo sớm Học sinh có nguy cơ rớt môn (Student Performance)
 
 ## 1. Thuật toán sử dụng và cách áp dụng trên dữ liệu
-- **Đề tài:** **Hồi quy (Regression)** — dự đoán điểm thi cuối kỳ `G3` (thang `0–20`).
+- **Loại hình học máy:** **Học có giám sát (Supervised Learning)** — vì dữ liệu huấn luyện có sẵn nhãn đầu ra là điểm cuối kỳ `G3` (`0–20`) đi kèm với từng học sinh để mô hình đối chiếu và học ánh xạ $X \to \text{G3}$ (khác với học không giám sát chỉ phân tích cấu trúc dữ liệu không có nhãn).
+- **Đề tài:** **Hồi quy (Regression)** — dự đoán giá trị điểm số liên tục `G3` (`0–20`).
 - **Thuật toán:** **Hồi quy tuyến tính (`LinearRegression`)**, tối ưu bộ trọng số $(w_0, w_1, \dots, w_k)$ bằng phương pháp bình phương tối thiểu (OLS) để cực tiểu hóa sai số bình phương trung bình (MSE).
 - **Cách áp dụng lên dữ liệu `student-por.csv` (`649` học sinh, `33` cột):**
   1. **Loại bỏ `G2`**, giữ `31` cột đầu vào (`17` cột chữ + `14` cột số) để dự đoán sớm ngay sau Kỳ 1 (`G1`).

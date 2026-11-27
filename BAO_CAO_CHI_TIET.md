@@ -2,8 +2,11 @@
 
 ## Phần 1: Thuật toán sử dụng là gì?
 
-### 1.1. Tên gọi và bản chất bài toán
-- **Bài toán:** **Hồi quy (Regression)** — dự đoán giá trị số liên tục là điểm thi cuối kỳ `G3` (thang điểm `0–20`).
+### 1.1. Loại hình học máy, tên gọi và bản chất bài toán
+- **Loại hình học máy:** **Học có giám sát (Supervised Learning)**.
+  - **Giải thích:** Trong bộ dữ liệu huấn luyện (`519` học sinh), mỗi mẫu đầu vào $X$ (hồ sơ học sinh, thói quen, điểm `G1`) đều có sẵn **nhãn / đáp án thực tế đi kèm** là điểm cuối kỳ $y = \text{G3}$ (`0–20`). Mô hình học quy luật $X \to y$ bằng cách liên tục đối chiếu điểm dự đoán $\hat{y}$ với điểm thật `G3` để giảm sai số. Sau khi học xong, mô hình dùng quy luật đó dự đoán `G3` cho các học sinh mới chưa biết điểm cuối kỳ.
+  - **Phân biệt nhanh với Học không giám sát (Unsupervised Learning):** Học không giám sát không có cột nhãn đáp án `G3` (ví dụ chỉ gom nhóm học sinh có thói quen giống nhau bằng K-Means). Vì bài toán này có nhãn `G3` rõ ràng và cần dự đoán đúng giá trị `G3`, đây là **Học có giám sát**.
+- **Nhánh bài toán:** **Hồi quy (Regression)** — vì biến mục tiêu `G3` là giá trị số liên tục (`0–20`), không phải nhãn phân loại rời rạc.
 - **Thuật toán:** **Hồi quy tuyến tính (Multiple Linear Regression / Ordinary Least Squares — OLS)**.
 
 ### 1.2. Nguyên lý toán học của Linear Regression
